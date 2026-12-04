@@ -1,3 +1,7 @@
+# Peer reproduction record
+
+Reproduced by Nico (not the author of the pipeline) on 4 Dec 2026, commit 2ecb668, on Windows 11 with Python 3.14.7. Fresh clone, new virtual environment, pip install -r requirements.txt, then python -m pytest tests -q (80 passed) and python main.py. The results matched the committed outputs; the numbers checked are below.
+
 monthly rows: 1768
 Q1 V: -0.065005405701991 VII: -0.0342128689644899 all ci_high<0: True
 Q2 any differs: False
