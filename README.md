@@ -29,7 +29,7 @@ Tested with Python 3.13 and 3.14.
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m pytest tests -q          # 72 tests
+python -m pytest tests -q          # 80 tests
 python main.py                     # full pipeline, about 30 seconds
 ```
 
@@ -102,3 +102,7 @@ docs/                data contract
 | Luis Nikolai Cruzado | Visualization and forecast (Q3) |
 
 Work was done on one branch per member with pull requests and peer review (see the repository's pull request history).
+## Repository and final commit
+
+- Repository: https://github.com/don-code-max/group-1-wage-cpi
+- Final commit: the commit tagged `final-submission`. The code, data and results are those of commit `f186120`; later commits only add documents (README, report, slides, records).
