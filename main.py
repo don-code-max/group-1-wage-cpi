@@ -167,6 +167,8 @@ def main(skip_forecast=False):
     viz.plot_erosion_by_region(q1.dropna()).savefig(FIG / "q1_erosion_by_region.png", dpi=150)
     viz.plot_real_wage_growth(q2).savefig(FIG / "q2_real_wage_growth.png", dpi=150)
     viz.plot_forecast_vs_actual(log_cpi["NCR"], "NCR").savefig(FIG / "q3_forecast_vs_actual_NCR.png", dpi=150)
+    viz.plot_real_wage_growth_intervals(q2).savefig(FIG / "q2_growth_intervals.png", dpi=150)
+    viz.plot_projected_real_wage(projection).savefig(FIG / "q3_projection.png", dpi=150)
     log.info("Done. Tables in %s, figures in %s", OUT, FIG)
     return 0
 
