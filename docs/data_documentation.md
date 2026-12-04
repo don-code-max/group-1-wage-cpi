@@ -12,7 +12,6 @@ Group 1 (COOL PALS). Real minimum wage vs regional CPI, Philippines. Author: Car
 | Access date | 2 Oct 2026 | 2 Oct 2026 |
 | File in `data/raw/` | `psa_cpi_by_commodity_2018_2026.csv` | `Summary-of-DMWR-per-Wage-Order-by-Region_Non-Agriculture-1989-to-July-9_2026.pdf` (edition of July 9, 2026) |
 | Coverage | Jan 2018 to Aug 2026; Philippines plus 18 regions; 14 items (all items + 13 groups) | Wage orders by region from RA 6727 (1989) to July 2026, with a few future-dated tranches |
-| Licence | Government open data | Public domain, as stated by NWPC |
 
 Raw files are never modified. The data contains no personal information.
 
@@ -69,7 +68,7 @@ These are decisions or inferences, not facts stated in the sources.
 - A wage tranche dated after Aug 2026 is not used.
 - One PDF line is not parsed: `WO 04 A 11-Mar-96 April 4 , 1996` (Region IX). The line has no amounts. It is from 1996, before the study window, so it does not affect any result.
 - The wage rule uses the lower bound of the range, which is our convention. The upper bound would give different levels.
-- BARMM WO 05 may be missing from the July 9, 2026 edition of the PDF.
+- The PDF's latest BARMM row is WO 04 (July 17, 2025, 386.00-411.00). No later BARMM order appears in the July 9, 2026 edition.
 
 ## 7. Checks done
 
