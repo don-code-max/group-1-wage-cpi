@@ -13,7 +13,7 @@ import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-ALL_ITEMS_CODE = "0"
+ALL_ITEMS_CODE = "00"   # clean_cpi writes two-digit codes ("00" = ALL ITEMS)
 
 
 def expand_wage_to_months(wage_orders, months, regions):
@@ -87,6 +87,10 @@ def build_monthly(cpi_long, wage_orders, start="2018-01", end="2026-08"):
         raise ValueError(f"wage_orders is missing columns: {sorted(miss)}")
 
     cpi = cpi_long[cpi_long["commodity_code"].astype(str) == ALL_ITEMS_CODE]
+    if cpi.empty:
+        raise ValueError(
+            f"cpi_long has no all-items rows (commodity_code == {ALL_ITEMS_CODE!r}); "
+            "check that clean_cpi wrote two-digit codes")
     cpi = cpi[(cpi["year_month"] >= start) & (cpi["year_month"] <= end)]
     cpi = cpi[["region", "year_month", "cpi_index"]].rename(columns={"cpi_index": "cpi_all_items"})
 
