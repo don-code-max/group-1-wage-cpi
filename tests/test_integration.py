@@ -75,3 +75,14 @@ def test_missing_columns_raise():
 def test_no_common_region_raises():
     with pytest.raises(ValueError):
         build_monthly(cpi(["NIR"]), wages([("NCR", "WO 1", "2017-12-01", 1, 1)]))
+
+
+def test_wage_orders_without_region_column_raises_valueerror():
+    with pytest.raises(ValueError, match="region"):
+        build_monthly(cpi(["NCR"]), wages([("NCR", "WO 1", "2017-12-01", 1, 1)]).drop(columns=["region"]))
+
+
+def test_null_effective_date_raises_clear_error():
+    w = wages([("NCR", "WO 1", None, 1, 1), ("NCR", "WO 2", "2017-12-01", 2, 2)])
+    with pytest.raises(ValueError, match="no effective_date"):
+        build_monthly(cpi(["NCR"]), w, start="2018-01", end="2018-04")

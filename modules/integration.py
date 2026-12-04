@@ -42,6 +42,9 @@ def expand_wage_to_months(wage_orders, months, regions):
 
     orders = wage_orders.copy()
     orders["effective_date"] = pd.to_datetime(orders["effective_date"])
+    n_null = int(orders["effective_date"].isna().sum())
+    if n_null:
+        raise ValueError(f"wage_orders has {n_null} rows with no effective_date; clean them first")
     orders["month_start"] = orders["effective_date"].dt.to_period("M").dt.to_timestamp()
     orders = (orders.sort_values(["region", "effective_date"])
                     .drop_duplicates(["region", "month_start"], keep="last")
@@ -77,6 +80,11 @@ def build_monthly(cpi_long, wage_orders, start="2018-01", end="2026-08"):
     miss = need_cpi - set(cpi_long.columns)
     if miss:
         raise ValueError(f"cpi_long is missing columns: {sorted(miss)}")
+
+    need_wage = {"region", "wage_order", "effective_date", "total_low", "total_high"}
+    miss = need_wage - set(wage_orders.columns)
+    if miss:
+        raise ValueError(f"wage_orders is missing columns: {sorted(miss)}")
 
     cpi = cpi_long[cpi_long["commodity_code"].astype(str) == ALL_ITEMS_CODE]
     cpi = cpi[(cpi["year_month"] >= start) & (cpi["year_month"] <= end)]
