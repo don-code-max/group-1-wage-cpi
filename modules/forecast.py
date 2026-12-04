@@ -70,3 +70,68 @@ def rolling_origin(log_cpi, min_train=MIN_TRAIN, horizons=HORIZONS):
                 rows.append((name, h, err))
     df = pd.DataFrame(rows, columns=["method", "horizon", "mape"])
     return df.groupby(["method", "horizon"])["mape"].mean().unstack()
+
+REGION_KEYS = {
+    "National Capital Region (NCR)": "NCR",
+    "Cordillera Administrative Region (CAR)": "CAR",
+    "Region I (Ilocos Region)": "I",
+    "Region II (Cagayan Valley)": "II",
+    "Region III (Central Luzon)": "III",
+    "Region IV-A (CALABARZON)": "IV-A",
+    "MIMAROPA Region": "IV-B",
+    "Region V (Bicol Region)": "V",
+    "Region VI (Western Visayas)": "VI",
+    "Region VII (Central Visayas)": "VII",
+    "Region VIII (Eastern Visayas)": "VIII",
+    "Region IX (Zamboanga Peninsula)": "IX",
+    "Region X (Northern Mindanao)": "X",
+    "Region XI (Davao Region)": "XI",
+    "Region XII (SOCCSKSARGEN)": "XII",
+    "Bangsamoro Autonomous Region in Muslim Mindanao (BARMM)": "BARMM",
+    "Region XIII (Caraga)": "XIII",
+    "Negros Island Region (NIR)": "NIR",
+}
+
+
+def all_items_log_cpi(df):
+    """Turn load_cpi() output into {region_key: log all-items CPI Series}.
+
+    Each Series is indexed by month. Annual 'Ave' columns and trailing empty
+    months are dropped. A region with a gap in the middle is skipped and logged.
+    """
+    label_cols = ("Geolocation", "Commodity Description")
+    month_cols = [c for c in df.columns
+                  if c not in label_cols and not c.endswith("Ave")]
+    months = pd.to_datetime(month_cols, format="%Y %b")
+    items = df["Commodity Description"].str.strip()
+    all_items = df[items == "0 - ALL ITEMS"]
+
+    out = {}
+    for _, row in all_items.iterrows():
+        name = str(row["Geolocation"]).strip().lstrip(".").strip()
+        key = REGION_KEYS.get(name)
+        if key is None:
+            if name != "PHILIPPINES":
+                log.warning("Unmapped region skipped: %s", name)
+            continue
+        s = pd.Series(row[month_cols].astype(float).values, index=months).dropna()
+        expected = len(pd.date_range(s.index[0], s.index[-1], freq="MS"))
+        if len(s) != expected:
+            log.warning("Region %s has gaps in its CPI series; skipped", key)
+            continue
+        out[key] = np.log(s)
+    return out
+
+
+def evaluate_all(cpi_by_region, min_train=MIN_TRAIN, horizons=HORIZONS):
+    """Run rolling_origin for every region. Returns (region, method, horizon, mape)."""
+    frames = []
+    for region, s in cpi_by_region.items():
+        if len(s) < min_train + max(horizons):
+            log.warning("Region %s too short (%d months); skipped", region, len(s))
+            continue
+        res = rolling_origin(s, min_train, horizons)
+        res = res.stack().rename("mape").reset_index()
+        res.insert(0, "region", region)
+        frames.append(res)
+    return pd.concat(frames, ignore_index=True)
