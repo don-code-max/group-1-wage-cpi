@@ -9,7 +9,7 @@ Group 1 (COOL PALS). Real minimum wage vs regional CPI, Philippines. Author: Car
 | Provider | Philippine Statistics Authority (PSA), OpenSTAT | National Wages and Productivity Commission (NWPC), DOLE |
 | Table | 0012M4ACP22, CPI by commodity group (2018 = 100) | Summary of Daily Minimum Wage Rates per Wage Order by Region, non-agriculture, 1989 to July 9, 2026 |
 | URL | https://openstat.psa.gov.ph/PXWeb/pxweb/en/DB/DB__2M__PI__CPI__2018NEW/0012M4ACP22.px/ | https://nwpc.dole.gov.ph/summary-of-daily-minimum-wage-rates-per-wage-order-by-region-non-agriculture-1989-present/ |
-| Access date | 2 Oct 2026 | 2026-12-04 |
+| Access date | 2 Oct 2026 | 2 Oct 2026 |
 | File in `data/raw/` | `psa_cpi_by_commodity_2018_2026.csv` | `Summary-of-DMWR-per-Wage-Order-by-Region_Non-Agriculture-1989-to-July-9_2026.pdf` (edition of July 9, 2026) |
 | Coverage | Jan 2018 to Aug 2026; Philippines plus 18 regions; 14 items (all items + 13 groups) | Wage orders by region from RA 6727 (1989) to July 2026, with a few future-dated tranches |
 | Licence | Government open data | Public domain, as stated by NWPC |
