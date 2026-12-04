@@ -3,10 +3,12 @@ import pytest
 from modules.numpy_analysis import (
     compute_real_wage,
     compute_cycle_erosion,
+    aggregate_cycles_by_order,
     bootstrap_erosion_ci,
     estimate_group_weights,
     compute_group_attribution,
     compute_growth_index,
+    block_bootstrap_growth,
     permutation_test_regional_spread,
 )
 
@@ -155,3 +157,100 @@ def test_permutation_rejects_nan_and_too_few_regions():
         permutation_test_regional_spread(np.array([[1.0, np.nan], [1.0, 2.0]]))
     with pytest.raises(ValueError):
         permutation_test_regional_spread(np.array([[1.0, 2.0, 3.0]]))
+
+
+def test_aggregate_compounds_segments_of_one_order():
+    orders = np.array(["WO-1", "WO-1", "WO-2"])
+    erosion = np.array([-0.10, -0.05, -0.08])
+    complete = np.array([True, True, True])
+
+    agg_orders, agg_erosion, agg_complete = aggregate_cycles_by_order(orders, erosion, complete)
+    assert np.array_equal(agg_orders, np.array(["WO-1", "WO-2"]))
+    assert np.allclose(agg_erosion, np.array([0.90 * 0.95 - 1.0, -0.08]))
+    assert list(agg_complete) == [True, True]
+
+
+def test_aggregate_order_is_partial_if_any_segment_is_partial():
+    orders = np.array(["A", "B", "B", "C"])
+    erosion = np.array([-0.05, -0.04, -0.03, -0.02])
+    complete = np.array([False, True, False, False])
+
+    agg_orders, _, agg_complete = aggregate_cycles_by_order(orders, erosion, complete)
+    assert np.array_equal(agg_orders, np.array(["A", "B", "C"]))
+    assert list(agg_complete) == [False, False, False]
+
+
+def test_aggregate_rejects_bad_input():
+    with pytest.raises(ValueError):
+        aggregate_cycles_by_order(np.array([]), np.array([]), np.array([]))
+    with pytest.raises(ValueError):
+        aggregate_cycles_by_order(np.array(["A"]), np.array([-1.0]), np.array([True]))
+    with pytest.raises(ValueError):
+        aggregate_cycles_by_order(np.array(["A", "B"]), np.array([-0.05]), np.array([True, True]))
+
+
+def test_aggregate_after_cycle_erosion_on_tranche_order():
+    # Prices +2% in segment 1, then +1% in segment 2, with a mid-order nominal raise
+    nominal = np.array([500.0, 500.0, 550.0, 550.0])
+    cpi = np.array([100.0, 102.0, 102.0, 102.0 * 1.01])
+    real_wage = compute_real_wage(nominal, cpi)
+    ids = np.array(["WO-1"] * 4)
+
+    seg_orders, seg_erosion, seg_complete = compute_cycle_erosion(real_wage, nominal, ids)
+    assert len(seg_erosion) == 2
+
+    agg_orders, agg_erosion, _ = aggregate_cycles_by_order(seg_orders, seg_erosion, seg_complete)
+    assert np.array_equal(agg_orders, np.array(["WO-1"]))
+    expected = (1.0 / 1.02) * (1.0 / 1.01) - 1.0
+    assert np.allclose(agg_erosion, np.array([expected]))
+
+
+def test_block_bootstrap_recovers_known_growth_and_repeats():
+    t = np.arange(36)
+    rates = np.array([1.01, 0.99, 1.00, 1.005])
+    real_wage = 100.0 * (rates[:, None] ** t[None, :])
+
+    res1 = block_bootstrap_growth(real_wage, block=12, n_boot=500, seed=42)
+    res2 = block_bootstrap_growth(real_wage, block=12, n_boot=500, seed=42)
+
+    expected_growth = np.log(rates) * 12.0
+    assert np.allclose(res1["growth"], expected_growth)
+    assert np.all(res1["ci_low"] <= res1["growth"])
+    assert np.all(res1["growth"] <= res1["ci_high"])
+    for key in res1:
+        assert np.array_equal(res1[key], res2[key])
+
+
+def test_block_bootstrap_flags_clear_gaps_not_identical_regions():
+    t = np.arange(36)
+    rates = np.array([1.01, 0.99, 1.00, 1.005])
+    real_wage = 100.0 * (rates[:, None] ** t[None, :])
+
+    res = block_bootstrap_growth(real_wage, block=12, n_boot=500, seed=42)
+    # +1% region is strictly above median (gap_low > 0), -1% is strictly below (gap_high < 0)
+    assert res["gap_low"][0] > 0.0
+    assert res["gap_high"][1] < 0.0
+
+    # Three identical regions give zero-width gaps at 0
+    same = np.tile(100.0 * (1.005 ** t), (3, 1))
+    res_same = block_bootstrap_growth(same, block=12, n_boot=500, seed=42)
+    assert np.allclose(res_same["gap_low"], 0.0)
+    assert np.allclose(res_same["gap_high"], 0.0)
+
+
+def test_block_bootstrap_rejects_bad_input():
+    valid = np.full((2, 24), 500.0)
+    with pytest.raises(ValueError):
+        block_bootstrap_growth(np.full((1, 24), 500.0))
+    with pytest.raises(ValueError):
+        bad_nan = valid.copy()
+        bad_nan[0, 3] = np.nan
+        block_bootstrap_growth(bad_nan)
+    with pytest.raises(ValueError):
+        bad_neg = valid.copy()
+        bad_neg[0, 3] = -10.0
+        block_bootstrap_growth(bad_neg)
+    with pytest.raises(ValueError):
+        block_bootstrap_growth(np.full((2, 6), 500.0), block=12)
+    with pytest.raises(ValueError):
+        block_bootstrap_growth(valid, block=0)
