@@ -10,7 +10,7 @@ def wages(rows):
     return pd.DataFrame(rows, columns=["region", "wage_order", "effective_date", "total_low", "total_high"])
 
 
-def cpi(regions, code="0"):
+def cpi(regions, code="00"):
     rows = [(r, code, m, 100.0 + i) for r in regions for i, m in enumerate(MONTHS)]
     return pd.DataFrame(rows, columns=["region", "commodity_code", "year_month", "cpi_index"])
 
@@ -60,7 +60,7 @@ def test_unmatched_regions_are_reported_not_hidden():
 
 def test_only_all_items_rows_are_used():
     w = wages([("NCR", "WO 1", "2017-12-01", 200, 220)])
-    both = pd.concat([cpi(["NCR"], "0"), cpi(["NCR"], "01")])
+    both = pd.concat([cpi(["NCR"], "00"), cpi(["NCR"], "01")])
     m, _ = build_monthly(both, w, start="2018-01", end="2018-04")
     assert len(m) == 4
 
@@ -86,3 +86,9 @@ def test_null_effective_date_raises_clear_error():
     w = wages([("NCR", "WO 1", None, 1, 1), ("NCR", "WO 2", "2017-12-01", 2, 2)])
     with pytest.raises(ValueError, match="no effective_date"):
         build_monthly(cpi(["NCR"]), w, start="2018-01", end="2018-04")
+
+def test_missing_all_items_rows_gives_clear_error():
+    only_food = cpi(["NCR"], "01")
+    w = wages([("NCR", "WO 21", "2017-10-05", 475, 512)])
+    with pytest.raises(ValueError, match="no all-items rows"):
+        build_monthly(only_food, w, start="2018-01", end="2018-04")
