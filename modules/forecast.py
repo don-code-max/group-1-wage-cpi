@@ -135,3 +135,21 @@ def evaluate_all(cpi_by_region, min_train=MIN_TRAIN, horizons=HORIZONS):
         res.insert(0, "region", region)
         frames.append(res)
     return pd.concat(frames, ignore_index=True)
+
+def project_real_wage(log_cpi, nominal_wage, horizon=12, method="arima"):
+    """Real wage `horizon` months ahead if NO new wage order is issued.
+
+    projected real wage = nominal wage / (forecast CPI / 100), in 2018 pesos
+    (each region's CPI is 100 in its own 2018). The nominal wage is held
+    constant: no wage-order sizes are invented. Uses all data in `log_cpi`.
+    If the forecast fails, the projection is NaN and the failure is logged.
+    """
+    fc = forecast_at(log_cpi, len(log_cpi), method, horizon)
+    cpi_now = float(np.exp(log_cpi.iloc[-1]))
+    cpi_future = float(np.exp(fc[-1]))
+    return {
+        "cpi_now": cpi_now,
+        "forecast_cpi": cpi_future,
+        "current_real_wage": nominal_wage / (cpi_now / 100),
+        "projected_real_wage": nominal_wage / (cpi_future / 100),
+    }
