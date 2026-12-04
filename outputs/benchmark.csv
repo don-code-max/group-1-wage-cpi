@@ -1,0 +1,3 @@
+case,regions,months,total_cells,repeats,loop_median_ms,vectorized_median_ms,speedup_x,outputs_match,python_version,machine
+real_shape (17x104),17,104,1768,7,0.6434,0.0202,31.85,True,3.14.7,Windows 11 (AMD64)
+synthetic_scaled (1000x1000),1000,1000,1000000,7,692.5459,12.5994,54.97,True,3.14.7,Windows 11 (AMD64)
