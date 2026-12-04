@@ -125,3 +125,31 @@ def test_every_region_has_a_pre_2018_start_row(wage_result):
     out, _, _ = wage_result
     for region, g in out.groupby("region"):
         assert (g["effective_date"] < "2018-01-01").any(), region
+
+
+def test_under_wo_note_does_not_relabel_the_order():
+    out, _, _ = clean_wage([
+        (1, "IV-B**** WO IV-B-09 09-Oct-18 Nov. 27, 2018 283.00-320.00 283.00-320.00"),
+        (1, "under WO IV-B-08 (P283+11) Feb. 1, 2019 294.00-320.00 294.00-320.00")])
+    assert out["wage_order"].tolist() == ["WO IV-B-09", "WO IV-B-09"]
+
+
+def test_no_order_id_reappears_after_another_order(wage_result):
+    out, _, _ = wage_result
+    for region, g in out.groupby("region"):
+        ids = g.sort_values("effective_date")["wage_order"].tolist()
+        blocks = [x for i, x in enumerate(ids) if i == 0 or x != ids[i - 1]]
+        assert len(blocks) == len(set(blocks)), (region, blocks)
+
+
+def test_iv_b_feb_2019_row_is_wo_iv_b_09(wage_result):
+    out, _, _ = wage_result
+    row = out[(out.region == "IV-B") & (out.effective_date == "2019-02-01")]
+    assert row["wage_order"].tolist() == ["WO IV-B-09"]
+
+
+def test_barmm_latest_row_is_wo_04_at_386(wage_result):
+    out, _, _ = wage_result
+    last = out[out.region == "BARMM"].sort_values("effective_date").iloc[-1]
+    assert (last["wage_order"], last["total_low"], last["effective_date"]) == (
+        "WO 04", 386.0, pd.Timestamp("2025-07-17"))

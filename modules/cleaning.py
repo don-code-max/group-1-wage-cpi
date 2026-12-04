@@ -152,7 +152,8 @@ def clean_wage(lines):
                 if rx is RA_RE:
                     order = "RA 6727"
                 elif rx is UNDER_RE:
-                    order = f"WO {om.group(1)}"
+                    # "under WO ..." is a note on an extra tranche, not a new order; keep the order in force
+                    pass
                 else:
                     order = f"WO {om.group(1).upper()}" + (om.group(2).upper() if om.group(2) else "")
                 text = text[om.end():].strip()
